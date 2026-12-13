@@ -118,7 +118,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Health said the service or its LLM is not ready: do nothing this run.\nconst h = $json;\nreturn [{ json: { skipped: true, reason: h.error ? `service unreachable: ${h.error?.message ?? h.error}` : `status=${h.status}, llm.ok=${h.llm?.ok}`, health: h } }];"
+        "jsCode": "// Health said the service or its LLM is not ready: fail the run so the error workflow alerts.\nconst h = $json;\nconst reason = h.error\n  ? `service unreachable: ${h.error?.message ?? h.error}`\n  : `status=${h.status}, llm.ok=${h.llm?.ok}`;\nthrow new Error(`geekom not ready after wake (${reason})`);"
       },
       "id": "50fa78cd-dec8-5595-af53-5b0c23fc71fb",
       "name": "Not ready",
