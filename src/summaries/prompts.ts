@@ -51,7 +51,7 @@ export function summaryStructure(lang: string, durationMs: number): string {
 One paragraph of five or six sentences: what the video is about, the main argument or result, the most important supporting points, and why it matters.
 
 ## Key points
-${keyPointRange(durationMs)} bullets. Each bullet starts with the timestamp where the point is made, then three or four sentences that explain the point and its reasoning or evidence. Cover the whole video in order.
+${keyPointRange(durationMs)} Markdown list items, each written as "- [timestamp] text": the timestamp where the point is made, then three or four sentences that explain the point and its reasoning or evidence. Spread the points over the whole video, from the start to the end, in order.
 
 ## Details worth keeping
 Up to 6 bullets with concrete numbers, names, tools, sources, definitions or recommendations that a reader might want to look up later. Omit the section if there is nothing concrete.`;

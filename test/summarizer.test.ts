@@ -137,7 +137,8 @@ describe('summary format (prompt v2)', () => {
     const ctx = { title: 't', transcriptLang: 'en', durationText: '2 h 6 min', durationMs: 126 * min };
     for (const system of [singleShotMessages(ctx, 'x', 'de')[0].content, reduceMessages(ctx, ['n'], 'de', true)[0].content]) {
       expect(system).toContain('five or six sentences');
-      expect(system).toContain('6 to 8 bullets');
+      expect(system).toContain('6 to 8 Markdown list items');
+      expect(system).toContain('- [timestamp]');
       expect(system).toContain('three or four sentences');
       expect(system).not.toMatch(/who should watch/i);
     }
@@ -147,6 +148,6 @@ describe('summary format (prompt v2)', () => {
     const { client, calls } = fakeLlm();
     const s = new Summarizer({ client, contextTokens: () => 32768, maxOutputTokens: 1200, charsPerToken: 3.5 });
     await s.summarize({ videoId: 'lXUZvyajciY', title: 't', lang: 'en', entries: entries(10, 60), summaryLang: 'en' });
-    expect(calls[0].messages[0].content).toContain('3 to 4 bullets');
+    expect(calls[0].messages[0].content).toContain('3 to 4 Markdown list items');
   });
 });
