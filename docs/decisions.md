@@ -585,3 +585,23 @@ Switch-on (operator, tonight): `IDLE_SUSPEND=on` in the host's config.
   at 19:48:43 its SSH port was closed over the tailnet and it no longer answered ping on
   the LAN (both answered at 19:47:22). Hardware-sleep proof (`last_hw_sleep`, the journal
   line) follows after the next wake, which is due at the noon run of 2026-11-02.
+
+## 2026-12-14 — Summary format v2: longer TL;DR, fewer and longer key points
+
+Operator decision after reading model A/B output on 4 real transcripts (16k–34k prompt
+tokens): the TL;DR may be longer, each key point about twice as long, fewer key points, and
+"Who should watch" goes. Prompt v2 (`PROMPT_VERSION = 2`):
+- TL;DR: one paragraph of five or six sentences (was three sentences).
+- Key points: count by video length — 3–4 up to 30 min, 4–6 up to 1 h, 6–8 beyond (was a
+  flat 5–10); each three or four sentences (was one or two).
+- "Who should watch" removed; "Details worth keeping" unchanged.
+Field finding behind the length scaling: under v1 the current model (Qwen3.6-35B-A3B) ignored
+"5 to 10 bullets" on long videos (12/13/19/31 bullets, one every ~5 min on a 2 h episode),
+while Qwen4-35B-A3B kept to 10–12 with more substance per bullet.
+Model decision: stay on Qwen3.6 for now. Qwen4 was ~25 % slower on the same llama.cpp build
+(791 s vs 630 s for the 4 videos), peaked at 27.8 of 30 GB RAM, and its MTP mode does not fit
+the iGPU's 24 GB GTT limit (device lost). A llama.cpp update alone made Qwen3.6 ~20 % faster
+(774 s → 630 s).
+Watch after deploy: completion tokens per summary against `LLM_MAX_OUTPUT_TOKENS=2000`
+(v1 peaked at 1,819 on the 31-bullet case), and the classifier excerpt cap (4000 chars of
+TL;DR + key points): longer sections may be cut at the end.

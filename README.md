@@ -311,7 +311,9 @@ regenerates an existing summary.
 ```
 
 The Markdown always has the sections **TL;DR**, **Key points** (with `[h:mm:ss]`
-timestamps), **Details worth keeping** and **Who should watch**. Thinking mode of the
+timestamps), and **Details worth keeping** (omitted when there is nothing concrete). The TL;DR is
+a paragraph of five or six sentences; the number of key points grows with the video's
+length (3–4 up to 30 min, 4–6 up to 1 h, 6–8 beyond), each three or four sentences. Thinking mode of the
 Qwen models is disabled per request; sampling follows Qwen's non-thinking
 recommendation (temperature 0.7, top-p 0.8, top-k 20, presence penalty 1.5).
 

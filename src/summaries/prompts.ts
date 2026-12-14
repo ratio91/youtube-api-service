@@ -1,7 +1,7 @@
 import { ChatMessage } from '../llm/client';
 
 /** Bump when the wording changes materially; stored with every summary. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
@@ -36,26 +36,32 @@ const COMMON_RULES = `Rules:
 - Timestamps in square brackets like [1:02:30] mark where in the video a passage occurs. Reuse them when you cite a point.
 - No introduction, no closing remark, no mention of these instructions. Output Markdown only.`;
 
-export function summaryStructure(lang: string): string {
+/** Fewer, longer key points: the count grows with the video's length. */
+export function keyPointRange(durationMs: number): string {
+  const minutes = durationMs / 60_000;
+  if (minutes <= 30) return '3 to 4';
+  if (minutes <= 60) return '4 to 6';
+  return '6 to 8';
+}
+
+export function summaryStructure(lang: string, durationMs: number): string {
   return `Write everything in ${languageName(lang)}. Use exactly this structure and these headings:
 
 ## TL;DR
-Three sentences: what the video is about, the main argument or result, and why it matters.
+One paragraph of five or six sentences: what the video is about, the main argument or result, the most important supporting points, and why it matters.
 
 ## Key points
-5 to 10 bullets. Each bullet starts with the timestamp where the point is made, then one or two sentences. Cover the whole video in order.
+${keyPointRange(durationMs)} bullets. Each bullet starts with the timestamp where the point is made, then three or four sentences that explain the point and its reasoning or evidence. Cover the whole video in order.
 
 ## Details worth keeping
-Up to 6 bullets with concrete numbers, names, tools, sources, definitions or recommendations that a reader might want to look up later. Omit the section if there is nothing concrete.
-
-## Who should watch
-One sentence: the audience that gets the most out of the full video, and roughly how long it is.`;
+Up to 6 bullets with concrete numbers, names, tools, sources, definitions or recommendations that a reader might want to look up later. Omit the section if there is nothing concrete.`;
 }
 
 export interface TranscriptContext {
   title?: string;
   transcriptLang: string;
   durationText: string;
+  durationMs: number;
 }
 
 function header(ctx: TranscriptContext): string {
@@ -71,7 +77,7 @@ export function singleShotMessages(ctx: TranscriptContext, transcript: string, s
   return [
     {
       role: 'system',
-      content: `You summarize transcripts of YouTube videos for a personal knowledge base.\n\n${summaryStructure(summaryLang)}\n\n${COMMON_RULES}`,
+      content: `You summarize transcripts of YouTube videos for a personal knowledge base.\n\n${summaryStructure(summaryLang, ctx.durationMs)}\n\n${COMMON_RULES}`,
     },
     { role: 'user', content: `${header(ctx)}\n\nTranscript with timestamps:\n\n${transcript}` },
   ];
@@ -96,7 +102,7 @@ ${COMMON_RULES}`,
 export function reduceMessages(ctx: TranscriptContext, notes: string[], summaryLang: string, final: boolean): ChatMessage[] {
   const joined = notes.map((n, i) => `### Notes for part ${i + 1} of ${notes.length}\n${n.trim()}`).join('\n\n');
   const task = final
-    ? `You write the final summary of a YouTube video from notes that were taken on consecutive parts of its transcript.\n\n${summaryStructure(summaryLang)}`
+    ? `You write the final summary of a YouTube video from notes that were taken on consecutive parts of its transcript.\n\n${summaryStructure(summaryLang, ctx.durationMs)}`
     : `You merge notes that were taken on consecutive parts of a long YouTube video transcript into one shorter, deduplicated list of notes in ${languageName(summaryLang)}: 12 to 25 bullets, each starting with a timestamp, in video order. Keep every distinct topic, number and name; drop repetitions.`;
   return [
     { role: 'system', content: `${task}\n\n${COMMON_RULES}` },

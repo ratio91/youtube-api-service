@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Summarizer, toLines, renderLines, chunkLines, formatTimestamp, formatDuration, estimateTokens } from '../src/summaries/summarizer';
-import { PROMPT_VERSION, languageName } from '../src/summaries/prompts';
+import { PROMPT_VERSION, languageName, keyPointRange, singleShotMessages, reduceMessages } from '../src/summaries/prompts';
 import { LlmClient, ChatMessage, ChatOptions } from '../src/llm/client';
 import { LlmError } from '../src/llm/errors';
 import type { TranscriptEntry } from '../src/transcripts/json3';
@@ -119,5 +119,34 @@ describe('Summarizer', () => {
   it('propagates other LLM errors unchanged', async () => {
     const chat = vi.fn(async () => { throw new LlmError('LLM_UNAVAILABLE', 'down'); });
     await expect(mk({ chat } as unknown as LlmClient).summarize({ videoId: 'lXUZvyajciY', lang: 'en', entries: entries(5), summaryLang: 'en' })).rejects.toMatchObject({ code: 'LLM_UNAVAILABLE' });
+  });
+});
+
+describe('summary format (prompt v2)', () => {
+  const min = 60_000;
+  it('scales the number of key points with the video length', () => {
+    expect(keyPointRange(0)).toBe('3 to 4');
+    expect(keyPointRange(30 * min)).toBe('3 to 4');
+    expect(keyPointRange(30 * min + 1)).toBe('4 to 6');
+    expect(keyPointRange(60 * min)).toBe('4 to 6');
+    expect(keyPointRange(60 * min + 1)).toBe('6 to 8');
+    expect(keyPointRange(180 * min)).toBe('6 to 8');
+  });
+
+  it('asks for a longer TL;DR and longer key points, without "Who should watch"', () => {
+    const ctx = { title: 't', transcriptLang: 'en', durationText: '2 h 6 min', durationMs: 126 * min };
+    for (const system of [singleShotMessages(ctx, 'x', 'de')[0].content, reduceMessages(ctx, ['n'], 'de', true)[0].content]) {
+      expect(system).toContain('five or six sentences');
+      expect(system).toContain('6 to 8 bullets');
+      expect(system).toContain('three or four sentences');
+      expect(system).not.toMatch(/who should watch/i);
+    }
+  });
+
+  it('passes the transcript length into the prompt', async () => {
+    const { client, calls } = fakeLlm();
+    const s = new Summarizer({ client, contextTokens: () => 32768, maxOutputTokens: 1200, charsPerToken: 3.5 });
+    await s.summarize({ videoId: 'lXUZvyajciY', title: 't', lang: 'en', entries: entries(10, 60), summaryLang: 'en' });
+    expect(calls[0].messages[0].content).toContain('3 to 4 bullets');
   });
 });

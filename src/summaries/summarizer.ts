@@ -114,7 +114,7 @@ export class Summarizer {
     const lines = toLines(input.entries);
     const transcript = renderLines(lines);
     const durationMs = input.entries.length ? input.entries[input.entries.length - 1].offset + input.entries[input.entries.length - 1].duration : 0;
-    const ctx: TranscriptContext = { title: input.title, transcriptLang: input.lang, durationText: formatDuration(durationMs) };
+    const ctx: TranscriptContext = { title: input.title, transcriptLang: input.lang, durationText: formatDuration(durationMs), durationMs };
 
     const acc = { prompt: 0, completion: 0, calls: 0, model: null as string | null };
     const track = (r: ChatResult) => {
